@@ -5,7 +5,7 @@
 # Though good with absolute error (Passes for 0.3 tolerance)
 
 import pytest
-from nodrag import NoDragProjectile
+from projectile import NoDragProjectile
 import pandas as pd
 
 get_velocity_test = pd.read_csv("VelocityTest.csv", sep=';')
