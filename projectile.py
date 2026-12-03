@@ -2,7 +2,6 @@ import numpy as np
 import math
 import warnings
 
-
 class Projectile:
    def __init__(self,
                  launch_angle: np.float64, # From the horizontal, acute, in radians
@@ -107,4 +106,12 @@ class NoDragProjectile(Projectile):
     return np.array([x,y], dtype=np.float64)
 
 class QuadragProjectile:
-  pass      
+  def __init__(self, 
+               rho: np.float64, # Fluid Density in kg/m^3
+               surface_area: np.float64, #In m^2
+               c_d: np.float64, # Drag coefficient, dimensionless
+               m: np.float64) -> None: # Mass in kg
+    self.rho = rho
+    self.surface_area = surface_area
+    self.c_d = c_d
+    self.mass = m
