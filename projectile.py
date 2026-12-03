@@ -32,11 +32,10 @@ class Projectile:
       # Computing the components of the initial velocity
       self.u_x = u * math.cos(launch_angle)
       self.u_y = u * math.sin(launch_angle)
-  
+
    def validate_time(self, time: np.float64) -> None: # Time in seconds
     if time < 0:
      raise ValueError("Time cannot be negative")
-
 
 """
 ASSUMPTIONS for NoDragProjectile:
@@ -105,13 +104,72 @@ class NoDragProjectile(Projectile):
 
     return np.array([x,y], dtype=np.float64)
 
-class QuadragProjectile:
-  def __init__(self, 
+class QuadragProjectile(Projectile):
+  def __init__(self,
                rho: np.float64, # Fluid Density in kg/m^3
                surface_area: np.float64, #In m^2
                c_d: np.float64, # Drag coefficient, dimensionless
                m: np.float64) -> None: # Mass in kg
-    self.rho = rho
-    self.surface_area = surface_area
-    self.c_d = c_d
+    self.drag_coefficient = 0.5 * rho * surface_area * c_d
+    # Drag Magnitude = drag_coefficient * speed ^ 2
+    speed = np.hypot(self.u_x, self.u_y)
+    drag_magnitude_0 = self.drag_coefficient * speed ** 2
+
+    drag_0_x = drag_magnitude_0 * math.cos(self.launch_angle)
+    drag_0_y = drag_magnitude_0 * math.sin(self.launch_angle)
+    
+    self.drag_x = -drag_0_x
+    self.drag_y = -drag_0_y
+    # Minus signs placed by hand, since drag initially opposes both upward and horizontal motion
+
+    """Kinematic State Arrays are formatted as:
+    state[0] = x, state[1] = y,
+    state[2] = vx, state[3] = vy,
+    state[4] = theta,
+    state[5] = ax, state[6] = ay
+    """
+    self.initial_state = np.array([
+      self.x0, # Initial x
+      self.y0, # Initial y
+      self.u_x, # Initial vx
+      self.u_y, # Initial vy
+      self.launch_angle, # Initial theta
+      -drag_0_x / m, # Initial ax
+      -self.g_magnitude - drag_0_y / m # Initial ay
+    ], dtype=np.float64)
     self.mass = m
+    return None
+
+  def kinematic_state_euler(self, time: np.float64, delta_t: np.float64 = 1e-2) -> np.array:
+    self.validate_time(time)
+    self.validate_time(delta_t)
+
+    if delta_t == 0:
+      raise ValueError("Time step cannot be zero.")
+
+    timer = 0
+    x = self.initial_state[0]
+    y = self.initial_state[1]
+    vx = self.initial_state[2]
+    vy = self.initial_state[3]
+    theta = self.initial_state[4]
+    ax = self.initial_state[5]
+    ay = self.initial_state[6]
+
+    while timer < time:
+      x += vx * delta_t
+      y += vy * delta_t
+      vx += ax * delta_t
+      vy += ay * delta_t
+      theta = math.atan(vy/vx)
+      speed = np.hypot(vx, vy)
+      ax = -self.drag_coefficient * (speed ** 2) * math.cos(theta) / self.mass
+      ay = -self.g_magnitude - self.drag_coefficient * (speed ** 2) * math.sin(theta) / self.mass
+      timer += delta_t
+    return np.array([x,y,vx,vy,theta,ax,ay], dtype=np.float64)
+
+  def get_position_euler(self, time: np.float64, delta_t: np.float64 = 1e-2) -> np.array:
+    return np.array(
+      self.kinematic_state_euler(time, delta_t)[0:1],
+      dtype = np.float64
+    )
