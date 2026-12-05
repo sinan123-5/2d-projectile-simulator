@@ -94,7 +94,8 @@ class NoDragProjectile(Projectile):
 
     while t < time:
       velocity_start = self.get_velocity(t)  #k1
-      velocity_midpoint = self.get_velocity(t + delta_t * 0.5) # k2 and k3, since derivative is only time-dependent
+      velocity_midpoint = self.get_velocity(t + delta_t * 0.5)
+      # k2 and k3, since derivative is only time-dependent
       velocity_end = self.get_velocity(t + delta_t) # k4
 
       # Since k2 = k3, weights are 1-4-1 instead of 1-2-2-1
@@ -106,10 +107,20 @@ class NoDragProjectile(Projectile):
 
 class QuadragProjectile(Projectile):
   def __init__(self,
+               launch_angle: np.float64,
+               u: np.float64,
                rho: np.float64, # Fluid Density in kg/m^3
                surface_area: np.float64, #In m^2
                c_d: np.float64, # Drag coefficient, dimensionless
-               m: np.float64) -> None: # Mass in kg
+               m: np.float64,
+               x0: np.float64 = 0,
+               y0: np.float64 = 0,
+               g_magnitude: np.float64 = 9.80665) -> None: # Mass in kg
+
+    if m <= 0:
+      raise ValueError(f"Mass must be positive, it cannot be {m}.")
+    
+    super().__init__(launch_angle, u, x0, y0, g_magnitude)
     self.drag_coefficient = 0.5 * rho * surface_area * c_d
     # Drag Magnitude = drag_coefficient * speed ^ 2
     speed = np.hypot(self.u_x, self.u_y)
@@ -170,6 +181,6 @@ class QuadragProjectile(Projectile):
 
   def get_position_euler(self, time: np.float64, delta_t: np.float64 = 1e-2) -> np.array:
     return np.array(
-      self.kinematic_state_euler(time, delta_t)[0:1],
+      self.kinematic_state_euler(time, delta_t)[0:2],
       dtype = np.float64
-    )
+      )
