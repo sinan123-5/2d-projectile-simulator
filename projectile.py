@@ -163,7 +163,10 @@ class QuadragProjectile():
       y += vy * delta_t
       vx += ax * delta_t
       vy += ay * delta_t
-      theta = math.atan(vy/vx)
+      if vx != 0:
+        theta = math.atan(vy/vx)
+      else:
+        theta = 0.5 * math.pi * np.sign(vy)
       speed = np.hypot(vx, vy)
       ax = -self.drag_coefficient * (speed ** 2) * math.cos(theta) / self.mass
       ay = -self.g_magnitude - self.drag_coefficient * (speed ** 2) * math.sin(theta) / self.mass
