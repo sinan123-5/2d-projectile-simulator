@@ -61,7 +61,7 @@ class NoDragProjectile():
         self.y0 + self.u_y * time - 0.5 * self.g_magnitude * (time**2)
       ], dtype=np.float64)
 
-  def get_position_euler(self, time: np.float64, delta_t: np.float64) -> np.array:
+  def get_position_euler(self, time: np.float64, delta_t: np.float64, is_generator: bool = False) -> np.array:
     self.validate_time(time)
     self.validate_time(delta_t)
 
@@ -76,8 +76,11 @@ class NoDragProjectile():
       velocity = self.get_velocity(index * delta_t)
       x += velocity[0] * delta_t
       y += velocity[1] * delta_t
+      if is_generator:
+        yield np.array([x, y], dtype=np.float64)
 
-    return np.array([x, y], dtype=np.float64)
+    if not is_generator:
+      return np.array([x, y], dtype=np.float64)
 
 class QuadragProjectile():
   def __init__(self,
@@ -142,7 +145,7 @@ class QuadragProjectile():
       if time < 0:
        raise ValueError("Time cannot be negative")
 
-  def kinematic_state_euler(self, time: np.float64, delta_t: np.float64 = 1e-2) -> np.array:
+  def kinematic_state_euler(self, time: np.float64, delta_t: np.float64 = 1e-2, is_generator: bool = False)-> np.array:
     self.validate_time(time)
     self.validate_time(delta_t)
 
@@ -170,7 +173,10 @@ class QuadragProjectile():
       speed = np.hypot(vx, vy)
       ax = -self.drag_coefficient * (speed ** 2) * math.cos(theta) / self.mass
       ay = -self.g_magnitude - self.drag_coefficient * (speed ** 2) * math.sin(theta) / self.mass
-    return {"x": x, "y": y, "v_x": vx, "v_y": vy, "theta": theta, "a_x": ax, "a_y": ay}
+      if is_generator:
+        yield{"x": x, "y": y, "v_x": vx, "v_y": vy, "theta": theta, "a_x": ax, "a_y": ay}
+    if not is_generator:
+      return {"x": x, "y": y, "v_x": vx, "v_y": vy, "theta": theta, "a_x": ax, "a_y": ay}
 
   def get_position_euler(self, time: np.float64, delta_t: np.float64 = 1e-2) -> np.array:
     state = self.kinematic_state_euler(time, delta_t)
