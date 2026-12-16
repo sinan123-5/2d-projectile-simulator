@@ -21,3 +21,26 @@ class VisualizeNoDrag:
     plt.ylim(min(analytical_points["y"]) * 1.01, max(analytical_points["y"]) * 1.01)
     plt.grid(True)
     plt.show()
+
+class VisualiseQuadrag:
+  def __init__(self, projectile: QuadragProjectile) -> None:
+    self.projectile = projectile
+
+  def make_graph(self, time: np.float64, delta_t: np.float64):
+    points = {"x":[], "y":[]}
+    steps = math.ceil(time / delta_t)
+
+    position_generator = self.projectile.kinematic_state_euler(time, delta_t, True)
+    for step_num in range(steps):
+      try:
+        position = next(position_generator)
+        points["x"].append(position["x"])
+        points["y"].append(position["y"])
+      except StopIteration:
+        break
+
+    plt.plot(points["x"], points["y"], linestyle="dashed")
+    plt.xlim(min(points["x"]) * 1.01, max(points["x"]) * 1.01)
+    plt.ylim(min(points["y"]) * 1.01, max(points["y"]) * 1.01)
+    plt.grid(True)
+    plt.show()
